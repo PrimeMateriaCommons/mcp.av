@@ -228,6 +228,12 @@ func AllTools(t translations.TranslationHelperFunc, opts ...ToolOption) []invent
 		GetTeams(t),
 		GetTeamMembers(t),
 
+		// AV tools
+		AvCheckArtifact(t),
+		AvListLibrary(t),
+		AvRunAudit(t),
+		AvExecuteChannel(t),
+
 		// Repository tools
 		SearchRepositories(t),
 		GetFileContents(t),
