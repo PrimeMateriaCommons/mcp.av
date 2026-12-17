@@ -57,15 +57,34 @@ func RunAudit(avDir string) (*AuditResult, error) {
 }
 
 type ChannelExecResult struct {
-	Component   string `json:"component"`
-	HostRuntime string `json:"host_runtime"`
-	BotBudget   int    `json:"bot_budget"`
-	TargetPath  string `json:"target_path"`
-	Status      string `json:"status"`
+	Component          string `json:"component"`
+	HostRuntime        string `json:"host_runtime"`
+	BotBudget          int    `json:"bot_budget"`
+	TargetPath         string `json:"target_path"`
+	Status             string `json:"status"`
+	TransmissionLabel  string `json:"transmission_label"`
+	Declassified       bool   `json:"declassified"`
+	DeclassifiedReason string `json:"declassified_reason,omitempty"`
 }
 
-// ExecuteChannel validates the component's adapter declaration and path boundary (fail-closed).
-func ExecuteChannel(avDir, component, targetRelPath string) (*ChannelExecResult, error) {
+// TransmissionAuthorized enforces the IFC label-at-rest, gate-at-motion check.
+// Empty labels default to "local". Non-"transmission" labels require a non-empty declassifyReason.
+func TransmissionAuthorized(label, declassifyReason string) error {
+	effective := label
+	if effective == "" {
+		effective = "local"
+	}
+	if effective == "transmission" {
+		return nil
+	}
+	if strings.TrimSpace(declassifyReason) != "" {
+		return nil
+	}
+	return fmt.Errorf("TOOL_ERROR: TRANSMISSION_NOT_AUTHORIZED: label=%s", effective)
+}
+
+// ExecuteChannel validates the component's adapter declaration, path boundary, and transmission gate (fail-closed).
+func ExecuteChannel(avDir, component, targetRelPath, declassifyReason string) (*ChannelExecResult, error) {
 	absRoot, err := filepath.Abs(avDir)
 	if err != nil {
 		return nil, fmt.Errorf("TOOL_ERROR: resolve avDir: %w", err)
@@ -84,8 +103,9 @@ func ExecuteChannel(avDir, component, targetRelPath string) (*ChannelExecResult,
 		return nil, fmt.Errorf("TOOL_ERROR: missing component %s: %w", component, err)
 	}
 	var comp struct {
-		Name    string `json:"name"`
-		Adapter *struct {
+		Name         string `json:"name"`
+		Transmission string `json:"transmission"`
+		Adapter      *struct {
 			HostRuntime string `json:"host_runtime"`
 			BotBudget   int    `json:"bot_budget"`
 		} `json:"adapter"`
@@ -96,11 +116,26 @@ func ExecuteChannel(avDir, component, targetRelPath string) (*ChannelExecResult,
 	if comp.Adapter == nil || comp.Adapter.HostRuntime == "" {
 		return nil, fmt.Errorf("TOOL_ERROR: component %s missing adapter declaration", component)
 	}
+	label := comp.Transmission
+	if label == "" {
+		label = "local"
+	}
+	if err := TransmissionAuthorized(label, declassifyReason); err != nil {
+		return nil, err
+	}
+	declassified := label != "transmission" && strings.TrimSpace(declassifyReason) != ""
+	var reason string
+	if declassified {
+		reason = strings.TrimSpace(declassifyReason)
+	}
 	return &ChannelExecResult{
-		Component:   comp.Name,
-		HostRuntime: comp.Adapter.HostRuntime,
-		BotBudget:   comp.Adapter.BotBudget,
-		TargetPath:  absTarget,
-		Status:      "ready",
+		Component:          comp.Name,
+		HostRuntime:        comp.Adapter.HostRuntime,
+		BotBudget:          comp.Adapter.BotBudget,
+		TargetPath:         absTarget,
+		Status:             "ready",
+		TransmissionLabel:  label,
+		Declassified:       declassified,
+		DeclassifiedReason: reason,
 	}, nil
 }

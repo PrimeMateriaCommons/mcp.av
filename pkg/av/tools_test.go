@@ -19,16 +19,34 @@ func TestListLibrary(t *testing.T) {
 
 func TestExecuteChannelBoundary(t *testing.T) {
 	avDir := filepath.Join("..", "..", "..", ".av")
-	res, err := ExecuteChannel(avDir, "av-mcp", "library/av-mcp.av")
+	if _, err := ExecuteChannel(avDir, "av-mcp", "library/av-mcp.av", ""); err == nil || !strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+		t.Fatalf("expected TRANSMISSION_NOT_AUTHORIZED without declassify reason, got %v", err)
+	}
+
+	res, err := ExecuteChannel(avDir, "av-mcp", "library/av-mcp.av", "audit-approved-mcp-test")
 	if err != nil {
 		t.Fatalf("ExecuteChannel failed: %v", err)
 	}
-	if res.HostRuntime != "go" || res.BotBudget != 25 {
+	if res.HostRuntime != "go" || res.BotBudget != 25 || !res.Declassified || res.TransmissionLabel != "local" {
 		t.Fatalf("unexpected adapter metadata: %+v", res)
 	}
 
-	if _, err := ExecuteChannel(avDir, "av-mcp", "../../etc/passwd"); err == nil || !strings.Contains(err.Error(), "PATH_TRAVERSAL_REJECTED") {
+	if _, err := ExecuteChannel(avDir, "av-mcp", "../../etc/passwd", "audit-approved-mcp-test"); err == nil || !strings.Contains(err.Error(), "PATH_TRAVERSAL_REJECTED") {
 		t.Fatalf("expected PATH_TRAVERSAL_REJECTED, got %v", err)
+	}
+}
+
+func TestTransmissionAuthorized(t *testing.T) {
+	if err := TransmissionAuthorized("transmission", ""); err != nil {
+		t.Fatalf("expected transmission to pass: %v", err)
+	}
+	for _, label := range []string{"", "local", "processing"} {
+		if err := TransmissionAuthorized(label, ""); err == nil || !strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+			t.Fatalf("expected TRANSMISSION_NOT_AUTHORIZED for %q, got %v", label, err)
+		}
+		if err := TransmissionAuthorized(label, "operator-approved"); err != nil {
+			t.Fatalf("expected declassified %q to pass: %v", label, err)
+		}
 	}
 }
 

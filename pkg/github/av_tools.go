@@ -22,9 +22,10 @@ type AvDirInput struct {
 }
 
 type AvExecuteChannelInput struct {
-	AvDir         string `json:"av_dir"`
-	Component     string `json:"component"`
-	TargetRelPath string `json:"target_rel_path"`
+	AvDir            string `json:"av_dir"`
+	Component        string `json:"component"`
+	TargetRelPath    string `json:"target_rel_path"`
+	DeclassifyReason string `json:"declassify_reason,omitempty"`
 }
 
 // AvCheckArtifact creates a tool to verify an AV claim artifact against the verdict schema.
@@ -114,7 +115,7 @@ func AvExecuteChannel(t translations.TranslationHelperFunc) inventory.ServerTool
 		},
 		scopes.NoScopes(),
 		func(_ context.Context, _ ToolDependencies, _ *mcp.CallToolRequest, input AvExecuteChannelInput) (*mcp.CallToolResult, av.ChannelExecResult, error) {
-			res, err := av.ExecuteChannel(input.AvDir, input.Component, input.TargetRelPath)
+			res, err := av.ExecuteChannel(input.AvDir, input.Component, input.TargetRelPath, input.DeclassifyReason)
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_execute_channel failed", err), av.ChannelExecResult{}, nil
 			}
