@@ -46,4 +46,14 @@ func TestCheckArtifactTransmissionGate(t *testing.T) {
 	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, localClaim, ""); err == nil || !strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
 		t.Fatalf("expected TRANSMISSION_NOT_AUTHORIZED for local claim, got %v", err)
 	}
+	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, localClaim, "approved-review"); err == nil || strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+		t.Fatalf("expected local+declassifyReason to pass gate, got %v", err)
+	}
+	txClaim := filepath.Join(tmp, "tx.av")
+	if err := os.WriteFile(txClaim, []byte(`{"name":"tx-test","transmission":"transmission"}`), 0o600); err != nil {
+		t.Fatalf("write temp claim: %v", err)
+	}
+	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, txClaim, ""); err == nil || strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+		t.Fatalf("expected transmission claim to pass gate, got %v", err)
+	}
 }

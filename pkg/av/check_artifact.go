@@ -92,8 +92,10 @@ func ValidateVerdict(v *Verdict, schema *VerdictSchema) error {
 }
 
 // CheckArtifact invokes av-sdk check --json and validates the output against schemaPath.
-//   - Strict IFC gate: applies to any return that references a labeled contract, including derived
-//     verdicts; `local` contract verdicts are not returned across the MCP boundary without declassification.
+//   - Output boundary gate: reads `transmission` ("local" | "processing" | "transmission", default "local")
+//     directly from filePath and calls TransmissionAuthorized(label, declassifyReason) (replicated in Go
+//     by convention with av-sdk::transmission_authorized). Direct references only; derivation-propagation
+//     is not implemented.
 //   - Channel constraint: av-sdk must write JSON only to stdout (no stderr) on exit 0/1/2.
 //   - Schema assumption: schemaPath is resolved by the caller; absence fails closed (TOOL_ERROR),
 //     and schema integrity is covered by scripts/audit.sh rather than re-checked at runtime.
