@@ -1,6 +1,7 @@
 package av
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -32,5 +33,17 @@ func TestValidateVerdictFromSchema(t *testing.T) {
 	badClosed.Parameter = ""
 	if err := ValidateVerdict(&badClosed, schema); err == nil || !strings.Contains(err.Error(), "CLI_OUTPUT_SCHEMA_VIOLATION") {
 		t.Fatalf("expected CLI_OUTPUT_SCHEMA_VIOLATION for closed without cone, got %v", err)
+	}
+}
+
+func TestCheckArtifactTransmissionGate(t *testing.T) {
+	tmp := t.TempDir()
+	localClaim := filepath.Join(tmp, "local.av")
+	if err := os.WriteFile(localClaim, []byte(`{"name":"local-test","transmission":"local"}`), 0o600); err != nil {
+		t.Fatalf("write temp claim: %v", err)
+	}
+	schemaPath := filepath.Join("..", "..", "..", ".av", "contracts", "verdict.av")
+	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, localClaim, ""); err == nil || !strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+		t.Fatalf("expected TRANSMISSION_NOT_AUTHORIZED for local claim, got %v", err)
 	}
 }
