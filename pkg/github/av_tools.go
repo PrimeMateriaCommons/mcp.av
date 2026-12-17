@@ -12,9 +12,10 @@ import (
 )
 
 type AvCheckArtifactInput struct {
-	AvBinary   string `json:"av_binary"`
-	ClaimPath  string `json:"claim_path"`
-	SchemaPath string `json:"schema_path"`
+	AvBinary         string `json:"av_binary"`
+	ClaimPath        string `json:"claim_path"`
+	SchemaPath       string `json:"schema_path"`
+	DeclassifyReason string `json:"declassify_reason,omitempty"`
 }
 
 type AvDirInput struct {
@@ -43,7 +44,7 @@ func AvCheckArtifact(t translations.TranslationHelperFunc) inventory.ServerTool 
 		},
 		scopes.NoScopes(),
 		func(_ context.Context, _ ToolDependencies, _ *mcp.CallToolRequest, input AvCheckArtifactInput) (*mcp.CallToolResult, av.Verdict, error) {
-			res, err := av.CheckArtifact(input.AvBinary, input.ClaimPath, input.SchemaPath)
+			res, err := av.CheckArtifact(input.AvBinary, input.ClaimPath, input.SchemaPath, input.DeclassifyReason)
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_check_artifact failed", err), av.Verdict{}, nil
 			}

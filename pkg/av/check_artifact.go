@@ -95,7 +95,17 @@ func ValidateVerdict(v *Verdict, schema *VerdictSchema) error {
 //   - Channel constraint: av-sdk must write JSON only to stdout (no stderr) on exit 0/1/2.
 //   - Schema assumption: schemaPath is resolved by the caller; absence fails closed (TOOL_ERROR),
 //     and schema integrity is covered by scripts/audit.sh rather than re-checked at runtime.
-func CheckArtifact(avSDKBin, schemaPath, filePath string) (*Verdict, error) {
+func CheckArtifact(avSDKBin, schemaPath, filePath, declassifyReason string) (*Verdict, error) {
+	if rawClaim, readErr := os.ReadFile(filePath); readErr == nil {
+		var meta struct {
+			Transmission string `json:"transmission"`
+		}
+		if json.Unmarshal(rawClaim, &meta) == nil {
+			if err := TransmissionAuthorized(meta.Transmission, declassifyReason); err != nil {
+				return nil, err
+			}
+		}
+	}
 	schema, err := LoadVerdictSchema(schemaPath)
 	if err != nil {
 		return nil, fmt.Errorf("TOOL_ERROR: %w", err)
