@@ -56,4 +56,11 @@ func TestCheckArtifactTransmissionGate(t *testing.T) {
 	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, txClaim, ""); err == nil || strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
 		t.Fatalf("expected transmission claim to pass gate, got %v", err)
 	}
+	defaultClaim := filepath.Join(tmp, "default.av")
+	if err := os.WriteFile(defaultClaim, []byte(`{"name":"default-test"}`), 0o600); err != nil {
+		t.Fatalf("write temp claim: %v", err)
+	}
+	if _, err := CheckArtifact("nonexistent-av-sdk", schemaPath, defaultClaim, ""); err == nil || !strings.Contains(err.Error(), "TRANSMISSION_NOT_AUTHORIZED") {
+		t.Fatalf("expected missing transmission field to default to local and refuse, got %v", err)
+	}
 }
