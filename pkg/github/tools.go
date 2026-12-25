@@ -233,6 +233,7 @@ func AllTools(t translations.TranslationHelperFunc, opts ...ToolOption) []invent
 		AvListLibrary(t),
 		AvRunAudit(t),
 		AvExecuteChannel(t),
+		AvReaRun(t),
 
 		// Repository tools
 		SearchRepositories(t),

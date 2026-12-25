@@ -29,6 +29,12 @@ type AvExecuteChannelInput struct {
 	DeclassifyReason string `json:"declassify_reason,omitempty"`
 }
 
+type AvReaRunInput struct {
+	ReaBinary string   `json:"rea_binary,omitempty"`
+	Command   string   `json:"command"`
+	Args      []string `json:"args,omitempty"`
+}
+
 // AvCheckArtifact creates a tool to verify an AV claim artifact against the verdict schema.
 func AvCheckArtifact(t translations.TranslationHelperFunc) inventory.ServerTool {
 	return NewTool[AvCheckArtifactInput, av.Verdict](
@@ -119,6 +125,30 @@ func AvExecuteChannel(t translations.TranslationHelperFunc) inventory.ServerTool
 			res, err := av.ExecuteChannel(input.AvDir, input.Component, input.TargetRelPath, input.DeclassifyReason)
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_execute_channel failed", err), av.ChannelExecResult{}, nil
+			}
+			return nil, *res, nil
+		},
+	)
+}
+
+// AvReaRun creates a tool to run a rea CLI subcommand and return its output.
+func AvReaRun(t translations.TranslationHelperFunc) inventory.ServerTool {
+	return NewTool[AvReaRunInput, av.ReaResult](
+		ToolsetMetadataContext,
+		mcp.Tool{
+			Name:        "av_rea_run",
+			Description: t("TOOL_AV_REA_RUN_DESCRIPTION", "Run a rea CLI subcommand (reverse-engineer anything) with optional arguments."),
+			InputSchema: contextToolInputSchema[AvReaRunInput](nil),
+			Annotations: &mcp.ToolAnnotations{
+				Title:        t("TOOL_AV_REA_RUN_TITLE", "Run REA CLI"),
+				ReadOnlyHint: true,
+			},
+		},
+		scopes.NoScopes(),
+		func(_ context.Context, _ ToolDependencies, _ *mcp.CallToolRequest, input AvReaRunInput) (*mcp.CallToolResult, av.ReaResult, error) {
+			res, err := av.ReaRun(input.ReaBinary, input.Command, input.Args)
+			if err != nil {
+				return utils.NewToolResultErrorFromErr("av_rea_run failed", err), av.ReaResult{}, nil
 			}
 			return nil, *res, nil
 		},
