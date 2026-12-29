@@ -232,8 +232,18 @@ func AllTools(t translations.TranslationHelperFunc, opts ...ToolOption) []invent
 		AvCheckArtifact(t),
 		AvListLibrary(t),
 		AvRunAudit(t),
+		AvAudit(t),
 		AvExecuteChannel(t),
 		AvReaRun(t),
+
+		// HexStrike tools
+		HexstrikeHealth(t),
+		HexstrikeCommand(t),
+		HexstrikeRunTool(t),
+
+		// Phase Mirror tools
+		PhaseMirrorListTools(t),
+		PhaseMirrorCall(t),
 
 		// Repository tools
 		SearchRepositories(t),

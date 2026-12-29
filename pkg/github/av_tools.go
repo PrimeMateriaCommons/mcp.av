@@ -2,6 +2,7 @@ package github
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/github/github-mcp-server/v2/pkg/av"
 	"github.com/github/github-mcp-server/v2/pkg/inventory"
@@ -54,7 +55,7 @@ func AvCheckArtifact(t translations.TranslationHelperFunc) inventory.ServerTool 
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_check_artifact failed", err), av.Verdict{}, nil
 			}
-			return nil, *res, nil
+			return marshalToolResultText("av_check_artifact", res), *res, nil
 		},
 	)
 }
@@ -78,7 +79,7 @@ func AvListLibrary(t translations.TranslationHelperFunc) inventory.ServerTool {
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_list_library failed", err), av.LibraryManifest{}, nil
 			}
-			return nil, *res, nil
+			return marshalToolResultText("av_list_library", res), *res, nil
 		},
 	)
 }
@@ -102,12 +103,37 @@ func AvRunAudit(t translations.TranslationHelperFunc) inventory.ServerTool {
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_run_audit failed", err), av.AuditResult{}, nil
 			}
-			return nil, *res, nil
+			return marshalToolResultText("av_run_audit", res), *res, nil
 		},
 	)
 }
 
 // AvExecuteChannel creates a tool to validate an AV component adapter and path boundary.
+// AvAudit is an alias for AvRunAudit — the ADR-0003 contract names the
+// tool "av_audit"; both names map to the same audit implementation.
+func AvAudit(t translations.TranslationHelperFunc) inventory.ServerTool {
+	return NewTool[AvDirInput, av.AuditResult](
+		ToolsetMetadataContext,
+		mcp.Tool{
+			Name:        "av_audit",
+			Description: t("TOOL_AV_AUDIT_DESCRIPTION", "Run scripts/audit.sh under an .av directory and return the audit result (alias of av_run_audit)."),
+			InputSchema: contextToolInputSchema[AvDirInput](nil),
+			Annotations: &mcp.ToolAnnotations{
+				Title:        t("TOOL_AV_AUDIT_TITLE", "Run AV audit (alias)"),
+				ReadOnlyHint: true,
+			},
+		},
+		scopes.NoScopes(),
+		func(_ context.Context, _ ToolDependencies, _ *mcp.CallToolRequest, input AvDirInput) (*mcp.CallToolResult, av.AuditResult, error) {
+			res, err := av.RunAudit(input.AvDir)
+			if err != nil {
+				return utils.NewToolResultErrorFromErr("av_audit failed", err), av.AuditResult{}, nil
+			}
+			return marshalToolResultText("av_audit", res), *res, nil
+		},
+	)
+}
+
 func AvExecuteChannel(t translations.TranslationHelperFunc) inventory.ServerTool {
 	return NewTool[AvExecuteChannelInput, av.ChannelExecResult](
 		ToolsetMetadataContext,
@@ -126,7 +152,7 @@ func AvExecuteChannel(t translations.TranslationHelperFunc) inventory.ServerTool
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_execute_channel failed", err), av.ChannelExecResult{}, nil
 			}
-			return nil, *res, nil
+			return marshalToolResultText("av_execute_channel", res), *res, nil
 		},
 	)
 }
@@ -150,7 +176,15 @@ func AvReaRun(t translations.TranslationHelperFunc) inventory.ServerTool {
 			if err != nil {
 				return utils.NewToolResultErrorFromErr("av_rea_run failed", err), av.ReaResult{}, nil
 			}
-			return nil, *res, nil
+			return marshalToolResultText("av_rea_run", res), *res, nil
 		},
 	)
+}
+
+func marshalToolResultText(toolName string, v any) *mcp.CallToolResult {
+	encoded, err := json.Marshal(v)
+	if err != nil {
+		return utils.NewToolResultErrorFromErr(toolName+" marshal failed", err)
+	}
+	return utils.NewToolResultText(string(encoded))
 }
