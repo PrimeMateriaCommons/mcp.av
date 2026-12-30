@@ -1,8 +1,12 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/github/github-mcp-server/v2)](https://goreportcard.com/report/github.com/github/github-mcp-server/v2)
 
+<<<<<<< HEAD
 # Architectural Vectors - GitHub MCP Server
+=======
+# AV MCP Server
+>>>>>>> 834fa81 (fix: Update README to reflect repository name change from GitHub MCP Server to AV MCP Server)
 
-The GitHub MCP Server connects AI tools directly to GitHub's platform. This gives AI agents, assistants, and chatbots the ability to read repositories and code files, manage issues and PRs, analyze code, and automate workflows. All through natural language interactions.
+AV MCP Server is a fork of the GitHub MCP Server that additionally exposes architectural-vector (AV) tools (`av_check_artifact`, `av_list_library`, `av_run_audit`/`av_audit`, `av_execute_channel`, `av_rea_run`) alongside the standard GitHub toolsets. The GitHub MCP Server connects AI tools directly to GitHub's platform, giving AI agents, assistants, and chatbots the ability to read repositories and code files, manage issues and PRs, analyze code, and automate workflows through natural language interactions.
 
 ### Use Cases
 
